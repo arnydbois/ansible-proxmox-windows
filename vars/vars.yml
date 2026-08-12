@@ -1,0 +1,35 @@
+---
+#================================================================================================================
+# Name : var.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : contain project global variable   
+#
+# Use : ansible-playbook create_win_vm.yml
+# link : 
+#
+# CyberReference : none
+# Cyberlist : none
+#================================================================================================================= 
+
+
+credential_path: "./credentials"                                   # Ansible local path for store random password
+ansible_folder_path: "C:\\Ansible"                                 # Windows ansible folder needs for configuration GPO, NPS ...
+ssh_config_file: /etc/ssh/sshd_config                              # Debian SSH config file path
+keepass_ttl: 30                                                    # Keepass Socket TTL (will be closed automatically when not used). Default 60 seconds
+keepass_dbx: "{{credential_path}}/KeepassTemplate.kdbx"          # path to KeePass file
+keepass_psw: "XyiidnGSwRYWjaFXd9WS"                                        # Keepass Password database
+
+ansible_user : "{{ lookup('viczem.keepass.keepass', '[HL] Hebergement Local/[VIR] Virtualisation/[PRO] ProxMox/ProxMoxNode1', 'username') }}"  # Local Promox administrator name
+ansible_password: "{{ lookup('viczem.keepass.keepass', '[HL] Hebergement Local/[VIR] Virtualisation/[PRO] ProxMox/ProxMoxNode1', 'password') }}"  # Local Promox administrator password
+pve_user: "{{ lookup('viczem.keepass.keepass', '[HL] Hebergement Local/[VIR] Virtualisation/[PRO] ProxMox/ProxMoxNode1', 'username') }}@pam"  # Local Promox administrator name
+pve_password: "{{ lookup('viczem.keepass.keepass', '[HL] Hebergement Local/[VIR] Virtualisation/[PRO] ProxMox/ProxMoxNode1', 'password') }}"  # Local Promox administrator password
+winrm_user: "{{ lookup('viczem.keepass.keepass', '[SC] Services Communs/[AD] AD/[USR] Comptes/[ADM] Compte administrateur/ansible-adm', 'username') }}"  # windows Local ansible administrator name
+winrm_password: "{{ lookup('viczem.keepass.keepass', '[SC] Services Communs/[AD] AD/[USR] Comptes/[ADM] Compte administrateur/ansible-adm', 'password') }}"  # windows Local ansible administrator password
+windows_admin: "{{ lookup('viczem.keepass.keepass', '[HL] Hebergement Local/[SRV] Serveurs/[HL][SRV] Administrateur local', 'username') }}"  # windows Local server administrator name
+windows_admin_password: "{{ lookup('viczem.keepass.keepass', '[HL] Hebergement Local/[SRV] Serveurs/[HL][SRV] Administrateur local', 'password') }}"  # windows Local server administrator password
+ansible_winrm_server_cert_validation: ignore
+ansible_winrm_transport: credssp
+
+
+
