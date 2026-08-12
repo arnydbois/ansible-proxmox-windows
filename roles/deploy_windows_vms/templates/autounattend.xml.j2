@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend"
+          xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State"
+          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <!-- Phase 1 : Windows PE -->
+    <settings pass="windowsPE">
+        <component name="Microsoft-Windows-PnpCustomizationsWinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS" xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+			<DriverPaths>
+			  <PathAndCredentials wcm:action="add">
+				<Path>F:\viostor\2k25\amd64</Path>   <!-- Chemin vers le driver disque -->
+			  </PathAndCredentials>
+			  <PathAndCredentials wcm:action="add">
+				<Path>F:\vioscsi\2k25\amd64</Path>    <!-- Chemin vers le driver isci -->
+			  </PathAndCredentials>
+			  <PathAndCredentials wcm:action="add">
+				<Path>F:\NetKVM\2k25\amd64</Path>    <!-- Driver carte réseau -->
+			  </PathAndCredentials>
+			  <PathAndCredentials wcm:action="add">
+				<Path>F:\Balloon\2k25\amd64</Path>    <!-- Driver memoire -->
+			  </PathAndCredentials>
+			</DriverPaths>
+		</component>
+		
+		<component name="Microsoft-Windows-International-Core-WinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <SetupUILanguage>
+                <UILanguage>fr-FR</UILanguage>
+            </SetupUILanguage>
+            <InputLocale>040c:0000040c</InputLocale>
+            <SystemLocale>fr-FR</SystemLocale>
+            <UILanguage>fr-FR</UILanguage>
+            <UILanguageFallback>en-US</UILanguageFallback>
+            <UserLocale>fr-FR</UserLocale>
+        </component>
+
+        <component name="Microsoft-Windows-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <RunSynchronous>							
+                <!-- Initialise le disque (supprime la protection en écriture) et créer les partitions -->
+                <RunSynchronousCommand wcm:action="add">
+                    <Order>1</Order>
+                    <Path>cmd /c &quot;(echo select disk 0 &amp; echo online disk noerr &amp; echo clean &amp; echo attributes disk clear readonly noerr &amp; echo convert GPT) | diskpart&quot;</Path>
+                </RunSynchronousCommand>
+            </RunSynchronous>
+			<DiskConfiguration>
+				<Disk wcm:action="add">
+					<DiskID>0</DiskID>
+					<WillWipeDisk>true</WillWipeDisk>
+
+					<CreatePartitions>
+						<!-- Partition EFI -->
+						<CreatePartition wcm:action="add">
+							<Order>1</Order>
+							<Type>EFI</Type>
+							<Size>200</Size>
+						</CreatePartition>
+
+						<!-- Partition MSR -->
+						<CreatePartition wcm:action="add">
+							<Order>2</Order>
+							<Type>MSR</Type>
+							<Size>16</Size>
+						</CreatePartition>
+
+						<!-- Partition principale -->
+						<CreatePartition wcm:action="add">
+							<Order>3</Order>
+							<Type>Primary</Type>
+							<Extend>true</Extend>
+						</CreatePartition>
+					</CreatePartitions>
+
+					<ModifyPartitions>
+						<!-- Format EFI -->
+						<ModifyPartition wcm:action="add">
+							<Order>1</Order>
+							<PartitionID>1</PartitionID>
+							<Format>FAT32</Format>
+							<Label>System</Label>
+						</ModifyPartition>
+
+						<!-- MSR (pas de format) -->
+						<ModifyPartition wcm:action="add">
+							<Order>2</Order>
+							<PartitionID>2</PartitionID>
+						</ModifyPartition>
+
+						<!-- Partition Windows -->
+						<ModifyPartition wcm:action="add">
+							<Order>3</Order>
+							<PartitionID>3</PartitionID>
+							<Format>NTFS</Format>
+							<Label>Windows</Label>
+							<Letter>C</Letter>
+						</ModifyPartition>
+					</ModifyPartitions>
+				</Disk>
+
+				<WillShowUI>OnError</WillShowUI>
+			</DiskConfiguration>
+			
+            <ImageInstall>
+                <OSImage>
+					<InstallFrom>
+						<MetaData wcm:action="add">
+							<Key>/IMAGE/NAME</Key> 
+							<Value>{{ item.vm_os_version }}</Value>								
+						</MetaData>
+					</InstallFrom>				
+                    <InstallTo>
+                        <DiskID>0</DiskID>
+                        <PartitionID>3</PartitionID>
+                    </InstallTo>
+                    <WillShowUI>OnError</WillShowUI>
+                </OSImage>
+            </ImageInstall>
+            <UserData>
+                <ProductKey>
+					<!-- Qd la cléf est sasie il affiche uniquement les images compatibles -->
+                    <Key>{{ item.vm_os_key }}</Key>
+                    <WillShowUI>Never</WillShowUI>
+                </ProductKey>
+                <AcceptEula>true</AcceptEula>
+                <Organization>ITNI</Organization>
+            </UserData>
+        </component>
+    </settings>
+    <!-- Phase 2 : Specialize -->
+    <settings pass="specialize">
+        <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <ComputerName>{{ item.vm_name }}</ComputerName>
+            <TimeZone>Romance Standard Time</TimeZone>
+        </component>
+    </settings>
+    <!-- Phase 3 : OOBE -->
+    <settings pass="oobeSystem">
+        <component name="Microsoft-Windows-Shell-Setup" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
+            <OOBE>
+                <HideEULAPage>true</HideEULAPage>
+                <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+                <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+                <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+                <NetworkLocation>Work</NetworkLocation>
+                <ProtectYourPC>1</ProtectYourPC>
+            </OOBE>
+            <UserAccounts>
+				<!-- Configure default administrator password  -->
+                <AdministratorPassword>
+                    <Value>{{ windows_admin_password }}</Value>
+                    <PlainText>true</PlainText>
+                </AdministratorPassword>
+				<!-- Create Ansible administrator local account -->
+                <LocalAccounts>
+                    <LocalAccount wcm:action="add">
+                        <Password>
+                            <Value>{{ winrm_password }}</Value>
+                            <PlainText>true</PlainText>
+                        </Password>
+                        <Description>Compte Ansible</Description>
+                        <DisplayName>Ansible</DisplayName>
+						<!-- Generic code for Administrator local group  S-1-5-32-544 -->
+                        <Group>Administrators</Group>
+                        <Name>{{ winrm_user }}</Name>
+                    </LocalAccount>
+                </LocalAccounts>
+            </UserAccounts>
+			<!-- select Ansible account for auto logon -->
+			<AutoLogon>
+                <Username>{{ winrm_user }}</Username>
+				<Domain>.</Domain>
+				<Password>
+                    <Value>{{ winrm_password }}</Value>
+                    <PlainText>true</PlainText>
+                </Password>
+                <Enabled>true</Enabled>
+                <LogonCount>1</LogonCount>
+            </AutoLogon>
+			<FirstLogonCommands>
+				<!-- Activer WinRM -->
+				<SynchronousCommand wcm:action="add">
+				  <Order>1</Order>
+				  <Description>Enable WinRM</Description>
+				  <CommandLine>powershell -ExecutionPolicy Bypass -Command "Enable-PSRemoting -Force"</CommandLine>
+				</SynchronousCommand>
+				
+				<!-- Certificat pour WinRM Https -->				
+				<SynchronousCommand wcm:action="add">
+				  <Order>2</Order>
+				  <Description>Create Self Signed Certificate</Description>
+				  <CommandLine>powershell -ExecutionPolicy Bypass -Command "$cert = New-SelfSignedCertificate -DnsName $env:COMPUTERNAME -CertStoreLocation Cert:\LocalMachine\My; New-Item -Path WSMan:\LocalHost\Listener -Transport HTTPS -Address * -CertificateThumbPrint $cert.Thumbprint -Force"</CommandLine>
+				</SynchronousCommand>
+
+				<!-- Autoriser Basic -->
+				<!-- <SynchronousCommand wcm:action="add"> -->
+				  <!-- <Order>3</Order> -->
+				  <!-- <Description>Enable Basic Auth</Description> -->
+				  <!-- <CommandLine>powershell -ExecutionPolicy Bypass -Command "Set-Item WSMan:\localhost\Service\Auth\Basic -Value $true"</CommandLine> -->
+				<!-- </SynchronousCommand> -->
+
+				<!-- Activer CredSSP -->
+				<SynchronousCommand wcm:action="add">
+				  <Order>3</Order>
+				  <Description>Enable CredSSP</Description>
+				  <CommandLine>powershell -ExecutionPolicy Bypass -Command "Enable-WSManCredSSP -Role Server -Force"</CommandLine>
+				</SynchronousCommand>
+				
+				<!-- Firewall -->
+				<SynchronousCommand wcm:action="add">
+				  <Order>4</Order>
+				  <Description>Open WinRM HTTPS Firewall</Description>
+				  <CommandLine>powershell -ExecutionPolicy Bypass -Command "New-NetFirewallRule -DisplayName 'WinRM HTTPS' -Direction Inbound -Protocol TCP -LocalPort 5986 -Action Allow"</CommandLine>
+				</SynchronousCommand>
+				<!-- <SynchronousCommand wcm:action="add"> -->
+				  <!-- <Order>4</Order> -->
+				  <!-- <Description>Open WinRM</Description> -->
+				  <!-- <CommandLine>powershell -ExecutionPolicy Bypass -Command "Enable-NetFirewallRule -Name WINRM-HTTP-In-TCP"</CommandLine> -->
+				<!-- </SynchronousCommand> -->
+				
+				<!-- install Virtio Driver  -->
+				<SynchronousCommand wcm:action="add">
+					<Order>5</Order>
+					<Description>Installer VirtIO</Description>
+					<CommandLine>msiexec /i F:\virtio-win-gt-x64.msi /quiet /norestart</CommandLine>
+				</SynchronousCommand>
+				
+				<!-- install Quemu Agent  -->
+				<SynchronousCommand wcm:action="add">
+					<Order>6</Order>
+					<Description>Installer VirtIO</Description>
+					<CommandLine>msiexec /i F:\guest-agent\qemu-ga-x86_64.msi /quiet /norestart</CommandLine>
+				</SynchronousCommand>
+				
+				<!-- network card configuration -->
+				<SynchronousCommand wcm:action="add">
+				  <Order>7</Order>
+				  <Description>Configure Network</Description>
+				  <CommandLine>powershell -ExecutionPolicy Bypass -Command "$iface = Get-NetAdapter | Where-Object {$_.Status -eq 'Up'}; New-NetIPAddress -InterfaceIndex $iface.ifIndex -IPAddress {{ item.vm_network[0].ip }} -PrefixLength {{ item.vm_network[0].prefixLength }} -DefaultGateway {{ item.vm_network[0].gateway }}; Set-DnsClientServerAddress -InterfaceIndex $iface.ifIndex -ServerAddresses {{ item.vm_network[0].dns }}"</CommandLine>
+				</SynchronousCommand>
+				
+				<!-- Configure Ping for IPV4 and IPV6 -->
+				<SynchronousCommand wcm:action="add">
+				  <Order>8</Order>
+				  <Description>Allow ICMPv4</Description>
+				  <CommandLine>powershell -ExecutionPolicy Bypass -Command "Enable-NetFirewallRule -Name FPS-ICMP4-ERQ-In"</CommandLine>
+				</SynchronousCommand>
+
+				<SynchronousCommand wcm:action="add">
+				  <Order>9</Order>
+				  <Description>Allow ICMPv6</Description>
+				  <CommandLine>powershell -ExecutionPolicy Bypass -Command "Enable-NetFirewallRule -Name FPS-ICMP6-ERQ-In"</CommandLine>
+				</SynchronousCommand>
+				
+				<!-- Configure RDP -->
+				<SynchronousCommand wcm:action="add">
+					<Order>10</Order>
+					<Description>Enable Remote Desktop</Description>
+					<CommandLine>powershell -Command "
+					# Force la carte reseau en privé
+					Set-NetConnectionProfile -NetworkCategory Private
+					
+					# Activer RDP
+					Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name 'fDenyTSConnections' -Value 0;
+
+					# Forcer configuration RDP propre
+					Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'UserAuthentication' -Value 1;
+					Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name 'SecurityLayer' -Value 2;
+
+					# Activer firewall correctement
+					Enable-NetFirewallRule -DisplayGroup 'Bureau à distance';
+
+					# Redémarrer service (important)
+					Restart-Service TermService -Force				
+					"</CommandLine>
+				</SynchronousCommand>
+				
+			</FirstLogonCommands>
+			
+        </component>
+    </settings>
+</unattend>

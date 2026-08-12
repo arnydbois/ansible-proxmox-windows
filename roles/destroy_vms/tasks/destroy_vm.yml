@@ -1,0 +1,44 @@
+---
+#================================================================================================================
+# Name : destroy_vm.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : Stop and remove a Windows VM from Proxmox
+#
+# Use : Called by tasks/main.yml
+# variable : vars.yml and vms.yml
+#
+# CyberReference : none
+# Cyberlist : none
+#=================================================================================================================
+
+#=============================================================================================================
+# Fonction : Arrêter puis supprimer une VM Windows sur Proxmox
+#=============================================================================================================
+
+#=========================================================================================================
+# Fonction : Forcer l'arrêt de la VM
+#=========================================================================================================
+- name: Stop VM
+  community.proxmox.proxmox_kvm:
+    api_host: "{{ ansible_host }}"
+    api_user: "{{ pve_user }}"
+    api_password: "{{ pve_password }}"
+    node: "{{ inventory_hostname }}"
+    vmid: "{{ item.vm_id }}"
+    state: stopped
+    force: true
+  ignore_errors: true
+
+#=========================================================================================================
+# Fonction : Détruire la VM
+#=========================================================================================================
+- name: Remove VM
+  community.proxmox.proxmox_kvm:
+    api_host: "{{ ansible_host }}"
+    api_user: "{{ pve_user }}"
+    api_password: "{{ pve_password }}"
+    node: "{{ inventory_hostname }}"
+    vmid: "{{ item.vm_id }}"
+    state: absent
+  ignore_errors: true

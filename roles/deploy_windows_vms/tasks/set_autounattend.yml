@@ -1,0 +1,80 @@
+---
+#================================================================================================================
+# Name : set_autounattend.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : 
+#
+# Use : Called automatically by the deploy_windows_vms role
+# variable : vars_template.yml
+#
+# CyberReference : none
+# 
+# Cyberlist : none
+#================================================================================================================= 
+
+
+#=============================================================================================================
+# Fonction : Créer le fichier autounattend.xml pour l’installation automatique de Windows
+# Usage : autounattend.xml file is use to auto configure First windows Installation
+# Description : use autounattend template to configure autounattend.xml, creat an ISO to mount like DVD during windows boot
+# CyberReference : none
+#============================================================================================================= 
+
+
+
+#=========================================================================================================
+# Fonction : Créer un dossier temporaire pour chaque VM
+#=========================================================================================================
+- name: Créer dossier temporaire
+  ansible.builtin.file:
+    path: "/tmp/{{ item.vm_name }}"
+    state: directory
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+  delegate_to: localhost
+
+#=========================================================================================================
+# Fonction : Générer un fichier autounattend.xml pour chaque VM à partir du template
+#=========================================================================================================
+- name: Créer le fichier de réponse pour l'installation automatique
+  ansible.builtin.template:
+    src: autounattend.xml.j2
+    dest: "/tmp/{{ item.vm_name }}/autounattend.xml"
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+  delegate_to: localhost   
+
+
+#=========================================================================================================
+# Fonction : Créer une ISO contenant le fichier autounattend.xml à la racine
+#=========================================================================================================  
+- name: Créer ISO autounattend
+  community.general.iso_create:
+    dest_iso: "/tmp/autounattend_{{ item.vm_name }}.iso"
+    src_files:
+      - "/tmp/{{ item.vm_name }}/autounattend.xml"
+    vol_ident: "CIDATA"
+    interchange_level: 3
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+  delegate_to: localhost
+
+
+
+#=========================================================================================================
+# Fonction : Copier l’ISO autounattend vers le répertoire ISO de Proxmox
+#=========================================================================================================     
+- name: Upload ISO vers Proxmox
+  ansible.builtin.copy:
+    src: "/tmp/autounattend_{{ item.vm_name }}.iso"
+    dest: "{{ iso_path_proxmox }}/autounattend_{{ item.vm_name }}.iso"
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+  delegate_to: "{{ inventory_hostname }}"
+    
+

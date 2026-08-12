@@ -1,0 +1,36 @@
+# Ansible
+*.retry
+*.vault
+vault.yml
+vault.yaml
+
+# Credentials
+credentials/
+*.kdbx
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Environment
+.env
+.env.*
+
+# Generated files
+/tmp/
+*.iso
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Generated Ansible variables
+vars/vms.yml
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.dbAnsible Code.docx

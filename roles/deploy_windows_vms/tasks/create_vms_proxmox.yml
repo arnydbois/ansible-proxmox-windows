@@ -1,0 +1,70 @@
+---
+#================================================================================================================
+# Name : create_vms_proxmox.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : 
+#
+# Use : Called automatically by the deploy_windows_vms role
+# variable : vars.yml
+#            vms.yml
+#
+# CyberReference : none
+# 
+# Cyberlist : none
+#================================================================================================================= 
+
+
+#=============================================================================================================
+# Fonction : Créer les VMs Windows sur les nœuds Proxmox
+# Usage : 
+# Description : 
+# CyberReference : 
+#============================================================================================================= 
+
+
+#=========================================================================================================
+# Fonction : Parcourir les VMs définies dans vms et créer chaque VM
+#=========================================================================================================
+- name: Create Proxmox VMs
+  ansible.builtin.include_tasks: create_vm.yml
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+   
+  
+#=========================================================================================================
+# Fonction : Attendre que l’installation automatique de Windows active le service RDP
+#=========================================================================================================
+- name: Attendre que RDP soit disponible
+  ansible.builtin.wait_for:
+    host: "{{ item.vm_network[0].ip }}"
+    port: 3389
+    delay: 30
+    timeout: 3600
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+  delegate_to: localhost
+
+ 
+#=========================================================================================================
+# Fonction : Ajouter les disques supplémentaires définis pour chaque VM
+#=========================================================================================================  
+- name: Add additional disks per VM
+  ansible.builtin.include_tasks: add_disk_vm.yml
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+
+#=========================================================================================================
+# Fonction : Supprimer les ISO temporaires utilisés pour l’installation automatique de Windows
+#=========================================================================================================  
+- name: remove ISO vers Proxmox
+  ansible.builtin.file:
+    path: "{{ iso_path_proxmox }}/autounattend_{{ item.vm_name }}.iso"
+    state: absent
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"
+  delegate_to: "{{ inventory_hostname }}"

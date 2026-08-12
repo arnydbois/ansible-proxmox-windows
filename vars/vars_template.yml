@@ -1,0 +1,28 @@
+---
+#================================================================================================================
+# Name : vars_template.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : Variables used to configure the Windows VM deployment   
+#
+# Use : Loaded by the Windows VM deployment playbooks
+# link : 
+#
+# CyberReference : none
+# Cyberlist : none
+#================================================================================================================= 
+
+
+
+iso_path_proxmox: "/var/lib/vz/template/iso"
+iso_autounattend_path: "local:iso"
+iso_virtio_path: "local:iso/virtio-win-0.1.285.iso"
+vm_iso: "local:iso/Windows_2025_DC_x64FRE_fr-fr.iso"
+
+
+
+
+ 
+
+
+

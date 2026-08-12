@@ -1,0 +1,14 @@
+---
+#=========================================================================================================
+# Name : main.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : Default variables for the destroy_vms role
+#
+# Use : Variables can be overridden from inventory or playbook
+# variable :
+#
+# CyberReference : none
+# Cyberlist : none
+#=========================================================================================================
+

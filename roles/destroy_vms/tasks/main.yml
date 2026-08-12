@@ -1,0 +1,22 @@
+---
+#================================================================================================================
+# Name : main.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : Destroy Windows VMs on Proxmox nodes
+#
+# Use : Called automatically when the destroy_vms role is executed
+# variable : vars.yml and vms.yml
+#
+# CyberReference : none
+# Cyberlist : none
+#=================================================================================================================
+
+#=============================================================================================================
+# Fonction : Détruire les VMs Windows sur les nœuds Proxmox
+#=============================================================================================================
+- name: Destroy Proxmox VMs
+  ansible.builtin.include_tasks: destroy_vm.yml
+  loop: "{{ vms[inventory_hostname] | default([]) }}"
+  loop_control:
+    label: "{{ item.vm_name }}"

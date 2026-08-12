@@ -1,0 +1,128 @@
+---
+#================================================================================================================
+# Name : create_vm.yml
+# Version : 1.0
+# Author : GASTIGER Arnaud
+# Description : 
+#
+# Use : create_vms_proxmox.yml
+# variable : vars.yml
+#            vms.yml
+#
+# CyberReference : none
+# 
+# Cyberlist : none
+#================================================================================================================= 
+
+
+#=============================================================================================================
+# Fonction : Créer une VM Windows Server sur Proxmox
+# Usage : 
+# Description : 
+# CyberReference : 
+#============================================================================================================= 
+
+
+#=========================================================================================================
+# Fonction : Réinitialiser la liste des interfaces réseau
+#=========================================================================================================
+- name: Reset facts
+  ansible.builtin.set_fact:
+    net_interfaces: {}
+
+#=========================================================================================================
+# Fonction : Construire la liste des interfaces réseau
+#=========================================================================================================
+- name: Build network interfaces
+  ansible.builtin.set_fact:
+    net_interfaces: "{{ net_interfaces | combine({
+      ('net' ~ index): net.model ~ ',bridge=' ~ net.bridge
+    }) }}"
+  loop: "{{ item.vm_network }}"
+  loop_control:
+    index_var: index
+    loop_var: net
+
+#=========================================================================================================
+# Fonction : Créer la VM Proxmox avec ses interfaces réseau et son disque système
+#=========================================================================================================
+- name: Create Proxmox VM
+  community.proxmox.proxmox_kvm:
+    api_host: "{{ ansible_host }}"
+    api_user: "{{ pve_user }}"
+    api_password: "{{ pve_password }}"
+    node: "{{ inventory_hostname }}"
+
+    name: "{{ item.vm_name }}"
+    vmid: "{{ item.vm_id }}"
+    ostype: "{{ item.vm_os }}"
+    machine: "{{ item.vm_machine }}"
+    onboot: "{{ item.vm_onboot }}"
+    bios: "{{ item.vm_bios }}"
+    vga: "{{ item.vm_vga }}"
+
+    efidisk0:
+      storage: "{{ item.vm_efidisk_storage }}"
+      format: raw
+      efitype: 4m
+      pre_enrolled_keys: 1
+
+    tpmstate0:
+      storage: "{{ item.vm_tpm_storage }}"
+      version: "{{ item.vm_tpm_version }}"
+
+    agent: "{{ item.vm_agent }}"
+    cores: "{{ item.vm_cpu }}"
+    sockets: "{{ item.vm_cpu_sockets }}"
+    memory: "{{ item.vm_memory }}"
+    scsihw: "{{ item.vm_scsi_controller }}"
+    cpu: "{{ item.vm_cpu_type }}"
+
+    ide:
+      ide1: "{{ vm_iso }},media=cdrom"
+      ide2: "{{ iso_autounattend_path }}/autounattend_{{ item.vm_name }}.iso,media=cdrom"
+      ide3: "{{ iso_virtio_path }},media=cdrom"
+
+    scsi: "{{ dict([
+          (
+            item.vm_disks[0].id,
+            item.vm_disks[0].storage ~ ':' ~ item.vm_disks[0].size ~
+            ',format=' ~ item.vm_disks[0].format ~
+            ',cache=' ~ item.vm_disks[0].cache ~
+            ',discard=' ~ item.vm_disks[0].discard ~
+            ',iothread=' ~ item.vm_disks[0].iothread
+          )
+        ]) }}"
+          
+    net: "{{ net_interfaces }}"
+
+    boot: "order=ide1;scsi0"
+    state: present
+
+     
+ #=========================================================================================================
+# Fonction : Démarrer la VM Proxmox pour lancer l’installation Windows 
+#=========================================================================================================
+- name: Démarrer les VM pour l'installation
+  community.proxmox.proxmox_kvm:
+    api_host: "{{ ansible_host }}"
+    api_user: "{{ pve_user }}"
+    api_password: "{{ pve_password }}"
+    node: "{{ inventory_hostname }}"
+    vmid: "{{ item.vm_id }}"
+    state: started
+
+ 
+#=========================================================================================================
+# Fonction : Attendre le démarrage de la VM sur l’ISO Windows
+#=========================================================================================================
+- name: Attendre que les VMs bootent sur leur ISO
+  ansible.builtin.pause:
+    seconds: 5
+
+#=========================================================================================================
+# Fonction : Envoyer la touche Entrée à la VM
+#=========================================================================================================
+- name: Envoyer Enter aux VMs
+  ansible.builtin.command: "qm sendkey {{ item.vm_id }} ret"
+  delegate_to: "{{ inventory_hostname }}"
